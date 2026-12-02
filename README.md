@@ -6,7 +6,7 @@ Production-grade skills for AI coding agents.
 
 Video, podcast, or transcript file → **speaker-labeled transcript** + **per-chapter TLDR summary**.
 
-- YouTube, rutube.ru, or local file (SRT/VTT/txt/md) — one entry point, three standalone sub-skills
+- YouTube URL or local file (SRT/VTT/txt/md) — one entry point, two standalone sub-skills;
 - Agent-driven or script-driven (`chunk-and-label.ts`, any OpenAI-compatible endpoint)
 - Model-size-aware chunking, speaker identification, term normalization
 - Exports: JSON, SRT, VTT, TSV, DOCX, PDF + object-store upload
@@ -35,7 +35,8 @@ uv run pytest tests/          # everything
 uv run pytest tests/humanizer-multi/   # one skill
 ```
 
-- `tests/humanizer-multi/` — 34 tests: linter unit tests (hard bans fail the gate, soft markers only warn), e2e routing contract (language detection + SKILL.md routes), parity tests that fail when an installed source skill drifts from the mix.
+- `tests/humanizer-multi/` — linter unit tests (hard bans fail the gate, soft markers only warn), e2e routing contract (language detection + SKILL.md routes), parity tests that fail when an installed source skill drifts from the mix.
+- `tests/transcript-digest/` — contract tests: two sub-skills (youtube, local), no rutube fetcher, Rutube URLs routed to local, shared docs/scripts intact. The skill's own bun tests live beside its scripts and need bun.
 - `tests/check-memory.sh` — project memory format check, runs in `.githooks/pre-commit`.
 
 Third-party skills are pinned in [`skills-lock.json`](skills-lock.json).

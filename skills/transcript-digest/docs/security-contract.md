@@ -8,7 +8,7 @@ The one genuinely **shared** script is the source-agnostic post-processing orche
 
 ## Threat model
 
-Untrusted input: video title, channel name, description, chapter list, and transcript/caption text — all attacker-controlled at the source (YouTube/Rutube), reaching this code over the network or via a user-supplied local file.
+Untrusted input: video title, channel name, description, chapter list, and transcript/caption text — all attacker-controlled at the source (YouTube), reaching this code over the network or via a user-supplied local file.
 
 Trusted input: CLI flags, output paths, and anything the person invoking the skill types directly — the same trust level as running any other local script.
 
@@ -80,7 +80,7 @@ All S3 access in this repo goes through one package, `packages/object-store` —
 **What the code guarantees:**
 
 1. **No untrusted value ever reaches an object key.** Keys are built from a validated id plus a fixed filename from an allowlist (`meta.json`, `transcript-raw.json`, `transcript-sentences.json`, `transcript.md`, `chapters-summary.md`, and the `EXPORT_FILENAMES` list: `{transcript,chapters-summary}.{json,srt,vtt,tsv,docx,pdf}` + `chapters.vtt`). Video titles and channel names — the classic injection vector — travel as object metadata only. The single user-supplied name in the layout, `jobs/<jobId>/input/<name>`, passes `sanitizeFilename`: a path separator is rejected outright rather than reduced to a basename, characters outside `[A-Za-z0-9._-]` become `_`, the stem is length-capped, and the extension must be one of `.txt`, `.md`, `.srt`, `.vtt`.
-2. **Invalid ids throw; they are never silently repaired.** YouTube ids must match `^[A-Za-z0-9_-]{11}$`, Rutube `^[0-9a-f]{32}$`, local content hashes `^[0-9a-f]{64}$`, job ids a UUID, podcast slugs `^[a-z0-9][a-z0-9-]{0,99}$`. Every pattern is anchored. Silent truncation is deliberately avoided because a shortened id could collide with another video's object.
+2. **Invalid ids throw; they are never silently repaired.** YouTube ids must match `^[A-Za-z0-9_-]{11}$`, local content hashes `^[0-9a-f]{64}$`, job ids a UUID, podcast slugs `^[a-z0-9][a-z0-9-]{0,99}$`. Every pattern is anchored. Silent truncation is deliberately avoided because a shortened id could collide with another video's object.
 3. **Object metadata cannot inject a header.** `sanitizeMetadata` strips CR/LF, drops non-printable and non-ASCII bytes, trims, and caps each value at 256 bytes — S3 metadata is transmitted in HTTP headers.
 4. **Credentials never leave the process.** They are read once, in `factory.ts`, and are never logged, never interpolated into a prompt, and never surfaced in an error message. `jobs.error_message` remains operator-only, and that rule now explicitly covers SDK errors, which can otherwise embed a signed URL and its query parameters.
 5. **The bucket stays private.** No ACL is ever set. `presign` exists on `S3ObjectStore` but is opt-in and is deliberately **not** used by Telegram delivery — the bot downloads bytes and sends a document instead, so no fetchable URL enters a chat log.
