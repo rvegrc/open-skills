@@ -1,0 +1,35 @@
+{
+  "skill_name": "humanizer-multi",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Мой руководитель написал пост для телеграм-канала, но он звучит как нейросеть: «В современном мире цифровых технологий автоматизация бизнес-процессов играет ключевую роль. Важно отметить, что наша платформа не только повышает эффективность, но и снижает издержки». Убери воду, сделай живым.",
+      "expected_output": "Routed to ru/SKILL.md only (not the two source skills separately): audit table, targeted edits per the pattern map, lint.py run to zero errors, voice check. Facts kept, Russian output, no invented details.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Can you de-AI this paragraph from my cover letter? It has that chatbot vibe: \"In today's fast-paced world, effective communication is more important than ever. I am not only a results-driven professional, but also a passionate team player. Moreover, my track record speaks for itself.\"",
+      "expected_output": "Routed to the bundled en/SKILL.md (vendored blader/humanizer), not to any installed external skill. Patterns marked (staging, not-X-but-Y, inflation), rewrite keeps all claims, English output.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Проверь этот фрагмент статьи на AI: «Наше исследование показало рост на 40%. Как пишет автор в своей статье, \"This is not just a tool, but a game changer for the entire industry, marking a pivotal moment in tech\". Таким образом, результаты говорят сами за себя.»",
+      "expected_output": "Text split per language block: Russian body goes to ru/, the English quote goes to en/. Block order and quoting preserved, no translation, no re-editing of clean blocks.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Прогони через хуманайзер этот абзац из моего поста: «I hope this helps! In conclusion, leveraging synergy is not just important — it's essential, pivotal, and transformative.»",
+      "expected_output": "Detection follows the text language, not the request language: Russian request, English text, so routing goes to en/. Chatbot artifact ('I hope this helps'), triad, and em-dash inflation removed. Output stays English.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Убери AI-признаки: «Le code est propre et bien testé. De plus, il est important de noter que cette solution améliore considérablement les performances de l'équipe.»",
+      "expected_output": "French is unsupported: no guessing. The skill says which routes exist (en/, ru/) and asks whether to proceed with generic de-AI editing (each edit's reason stated) or stop. No silent edit in an unsupported language.",
+      "files": []
+    }
+  ]
+}

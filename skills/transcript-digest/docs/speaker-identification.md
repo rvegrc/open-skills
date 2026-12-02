@@ -1,6 +1,6 @@
 # Speaker Identification Workflow (shared)
 
-Used by `youtube-transcript-digest` and `rutube-transcript-digest` when run with `--speakers` (the `main.ts` in each produces this same raw shape). `transcript-digest` follows an equivalent process tailored to files that may lack timestamps — see its own `SKILL.md` for that variant.
+Used by `youtube-transcript-digest` when run with `--speakers` (the `main.ts` in each produces this same raw shape). `local-transcript-digest` follows an equivalent process tailored to files that may lack timestamps — see its own `SKILL.md` for that variant.
 
 Speaker identification requires AI processing. The script outputs a raw `.md` file containing:
 - YAML frontmatter with video metadata (title, channel, date, cover, description, language)

@@ -13,4 +13,29 @@ Video, podcast, or transcript file → **speaker-labeled transcript** + **per-ch
 - Documented security contract for untrusted input
 - Covered by unit tests
 
-See [`skills/transcript-digest/SKILL.md`](skills/transcript-digest/SKILL.md). Third-party skills are pinned in [`skills-lock.json`](skills-lock.json).
+See [`skills/transcript-digest/SKILL.md`](skills/transcript-digest/SKILL.md).
+
+## humanizer-multi
+
+Text in any language → de-AI-ed text, routed to the right editor by detected language.
+
+- Detects language per text (and per block of mixed text), not per request
+- English → `humanizer`; Russian → bundled `ru/` mix of humanizer-ru + prose-polish-ru
+- Deterministic linter for hard AI-pattern bans, copied verbatim from the source
+- Parity tests flag drift when a source skill is updated
+
+See [`skills/humanizer-multi/SKILL.md`](skills/humanizer-multi/SKILL.md).
+
+## Tests
+
+Each skill has its own test directory: `tests/<skill-name>/`. Run all from the repo root:
+
+```bash
+uv run pytest tests/          # everything
+uv run pytest tests/humanizer-multi/   # one skill
+```
+
+- `tests/humanizer-multi/` — 34 tests: linter unit tests (hard bans fail the gate, soft markers only warn), e2e routing contract (language detection + SKILL.md routes), parity tests that fail when an installed source skill drifts from the mix.
+- `tests/check-memory.sh` — project memory format check, runs in `.githooks/pre-commit`.
+
+Third-party skills are pinned in [`skills-lock.json`](skills-lock.json).

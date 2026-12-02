@@ -1,14 +1,14 @@
 ---
 name: transcript-digest
-description: Entry point for turning any video, podcast or transcript file into a speaker-labeled transcript plus a per-chapter TLDR summary. Routes to the right sub-skill by source - youtube-transcript-digest for YouTube URLs, rutube-transcript-digest for rutube.ru URLs, local-transcript-digest for a transcript file the user already has. Use when the user asks to "get a transcript", "summarize this video/podcast", "download subtitles or captions", "identify speakers", "split a transcript into chapters", or provides a video URL or transcript file and wants the text, a chapter summary, or the cover image. Prerequisite - bun; install with `curl -fsSL https://bun.sh/install | bash` or `npm i -g bun`.
-version: 0.0.2
+description: Entry point for turning any video, podcast or transcript file into a speaker-labeled transcript plus a per-chapter TLDR summary. Routes to the right sub-skill by source - youtube-transcript-digest for YouTube URLs, local-transcript-digest for a transcript file the user already has. There is no fetcher for rutube.ru (Rutube exposes no usable subtitle track); for a Rutube URL, ask the user for the transcript file and use local-transcript-digest. Use when the user asks to "get a transcript", "summarize this video/podcast", "download subtitles or captions", "identify speakers", "split a transcript into chapters", or provides a video URL or transcript file and wants the text, a chapter summary, or the cover image. Prerequisite - bun; install with `curl -fsSL https://bun.sh/install | bash` or `npm i -g bun`.
+version: 0.0.3
 metadata:
-  partOf: transcript-digest (this is the parent index; the three sub-skills below do the work)
+  partOf: transcript-digest (this is the parent index; the two sub-skills below do the work)
 ---
 
 # Transcript Digest
 
-One skill set, three independently-triggered sub-skills, one output shape: a speaker-labeled
+One skill set, two independently-triggered sub-skills, one output shape: a speaker-labeled
 `transcript.md` and a `chapters-summary.md` TLDR beside it.
 
 ## Pick the sub-skill by source
@@ -16,8 +16,12 @@ One skill set, three independently-triggered sub-skills, one output shape: a spe
 | Source the user gives | Sub-skill | Path |
 |---|---|---|
 | YouTube URL or video id | `youtube-transcript-digest` | [`youtube/SKILL.md`](youtube/SKILL.md) |
-| rutube.ru URL or video id | `rutube-transcript-digest` | [`rutube/SKILL.md`](rutube/SKILL.md) |
 | A transcript file the user already has (SRT/VTT/txt/md, or pasted text you save to a file) | `local-transcript-digest` | [`local/SKILL.md`](local/SKILL.md) |
+| rutube.ru URL | no fetcher — see below | — |
+
+**Rutube:** there is no Rutube sub-skill. Rutube exposes no usable subtitle track
+(the former `rutube/` fetcher was removed), so a Rutube URL is handled by asking the user
+to supply the transcript as a file, then following `local-transcript-digest`.
 
 Read the chosen sub-skill's `SKILL.md` and follow it. Do not mix them: each is self-contained,
 with its own `scripts/` and its own tests, so any one can be lifted out standalone.
@@ -28,7 +32,7 @@ Convention lives at this level; code does not (except the orchestrator below).
 
 | Shared file | What it defines |
 |---|---|
-| [`docs/chapter-summary-format.md`](docs/chapter-summary-format.md) | The exact `chapters-summary.md` format all three produce |
+| [`docs/chapter-summary-format.md`](docs/chapter-summary-format.md) | The exact `chapters-summary.md` format both produce |
 | [`docs/speaker-identification.md`](docs/speaker-identification.md) | The `--speakers` workflow, the model size floor, term normalization |
 | [`docs/security-contract.md`](docs/security-contract.md) | What the code guarantees about untrusted metadata and transcript text — and what it does not |
 | [`prompts/speaker-transcript.md`](prompts/speaker-transcript.md) | The prompt template used for speaker labeling |

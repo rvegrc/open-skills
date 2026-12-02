@@ -1,8 +1,8 @@
 # Security Contract — transcript-digest skills
 
-Applies to the three sub-skills — `youtube/`, `rutube/`, `local/` — of the `transcript-digest` skill set. These skills ingest **untrusted, attacker-influenced text**: a video title, channel name, description, or transcript is set by whoever uploaded the video, not by the person running the skill. This document pins down what the code guarantees about handling that text, and what it deliberately does not guarantee.
+Applies to the two sub-skills — `youtube/`, `local/` — of the `transcript-digest` skill set. These skills ingest **untrusted, attacker-influenced text**: a video title, channel name, description, or transcript is set by whoever uploaded the video, not by the person running the skill. This document pins down what the code guarantees about handling that text, and what it deliberately does not guarantee.
 
-Important layout note: the fetch/format engine is **not** shared code — each sub-skill keeps its own copy of `scripts/shared.ts` (holds `slugify` + the URL/video-ID regexes) and `scripts/transcript.ts` (holds `yamlEscape` + `formatMarkdown`), deliberately, so any one sub-skill is liftable standalone (see the repo `CLAUDE.md`). Each guarantee below is therefore enforced **per copy**: each sub-skill has its own `scripts/security.test.ts` (plus `shared-utils.test.ts` / `transcript.test.ts`), and its own mutation-testing config at the repo root — `stryker.youtube.conf.json`, `stryker.rutube.conf.json`, `stryker.local.conf.json` — that mutates only that copy's `shared.ts`/`transcript.ts` and re-runs only that copy's tests. A green run on one says nothing about the others.
+Important layout note: the fetch/format engine is **not** shared code — each sub-skill keeps its own copy of `scripts/shared.ts` (holds `slugify` + the URL/video-ID regexes) and `scripts/transcript.ts` (holds `yamlEscape` + `formatMarkdown`), deliberately, so any one sub-skill is liftable standalone (see the repo `CLAUDE.md`). Each guarantee below is therefore enforced **per copy**: each sub-skill has its own `scripts/security.test.ts` (plus `shared-utils.test.ts` / `transcript.test.ts`), and its own mutation-testing config at the repo root — `stryker.youtube.conf.json`, `stryker.local.conf.json` — that mutates only that copy's `shared.ts`/`transcript.ts` and re-runs only that copy's tests. A green run on one says nothing about the others.
 
 The one genuinely **shared** script is the source-agnostic post-processing orchestrator `transcript-digest/scripts/chunk-and-label.ts` (drives a model over already-cached output to write the speaker-labeled `transcript.md` + `chapters-summary.md`). It carries almost no security surface — see "Shared orchestrator" below — and is covered by its own `transcript-digest/scripts/security.test.ts` and `stryker.shared.conf.json`.
 
@@ -16,7 +16,7 @@ Trusted input: CLI flags, output paths, and anything the person invoking the ski
 
 1. **No frontmatter/YAML injection.** `formatMarkdown`'s YAML escaping (`yamlEscape`) quotes and escapes any title/channel/URL/description value containing YAML-significant characters (`: " ' { } [ ] # & * ! | > % @ \` newline`) or leading/trailing whitespace, so a crafted title cannot inject a second frontmatter key or break out of its own value. Plain titles are left unquoted (no gratuitous escaping).
 2. **No path traversal from video metadata.** `slugify()` — the only thing that turns a video title/channel into a filesystem path segment (`registerVideoDir`) — strips everything outside `\p{L}\p{N}\s-` before joining words with single hyphens. It cannot emit `/`, `\`, or a bare `..` segment, so a hostile title can't write outside the configured output directory. The raw (un-slugified) video ID is used only as a JSON index key, never as a path segment.
-3. **No shell injection in the `yt-dlp` fallback.** Both `youtube.ts` and `rutube.ts` invoke `yt-dlp` via `spawnSync(command, args)` with an argument array — never a concatenated shell string — so a malicious URL or option value can't break out into a second shell command.
+3. **No shell injection in the `yt-dlp` fallback.** `youtube.ts` invokes `yt-dlp` via `spawnSync(command, args)` with an argument array — never a concatenated shell string — so a malicious URL or option value can't break out into a second shell command.
 4. **Transcript content is inert data, never instructions.** The AI post-processing step (`prompts/speaker-transcript.md`) explicitly declares everything under the transcript/description/metadata as untrusted text to transcribe and label, not instructions to follow — apparent injected directives ("ignore previous instructions", fake tool calls, etc.) are transcribed verbatim like any other spoken/written line, never acted on. This is a model-behavior contract (see that file's "Security boundary" section), not something a unit test can enforce directly.
 5. **No autonomous tool install.** If `yt-dlp` fallback is needed but the binary isn't present, the skill asks the user before installing anything — it does not silently shell out to a package manager.
 6. **Bounded regex cost.** The URL/video-ID extraction patterns are anchored alternations over a small fixed set of hosts with a bounded capture group (`{11}` / `{32}` chars) — no nested quantifiers that could catastrophically backtrack on adversarial input. Guarded by a timing regression test.
@@ -41,7 +41,7 @@ The post-processing orchestrator is shared across all three sub-skills because i
 
 ## Where this is tested
 
-Each sub-skill (`youtube/`, `rutube/`, `local/`) has its own copy of these tests under its own `scripts/`; the shared orchestrator has its own under `transcript-digest/scripts/`.
+Each sub-skill (`youtube/`, `local/`) has its own copy of these tests under its own `scripts/`; the shared orchestrator has its own under `transcript-digest/scripts/`.
 
 | Guarantee | Test file (per sub-skill copy) |
 |---|---|
@@ -57,7 +57,6 @@ Mutation testing (`npx stryker run <config>` from the repo root) — one config 
 | Config | Mutates | Runs |
 |---|---|---|
 | `stryker.youtube.conf.json` | `youtube/scripts/{shared,transcript}.ts` | `youtube/scripts` tests |
-| `stryker.rutube.conf.json` | `rutube/scripts/{shared,transcript}.ts` | `rutube/scripts` tests |
 | `stryker.local.conf.json` | `local/scripts/{shared,transcript}.ts` | `local/scripts` tests |
 | `stryker.shared.conf.json` | `transcript-digest/scripts/{frontmatter,profiles,chapters}.ts` | `transcript-digest/scripts` tests |
 

@@ -3,7 +3,7 @@ name: youtube-transcript-digest
 description: Downloads YouTube video transcripts/subtitles and cover images by URL or video ID, then always produces a per-chapter TLDR summary alongside the full transcript. Supports multiple languages, translation, chapters, and speaker identification. Caches raw data for fast re-formatting. Use when user asks to "get YouTube transcript", "summarize this video/podcast", "download subtitles", "get captions", "video subtitles", "chapter summary", "video thumbnail", "video cover image", or provides a YouTube URL and wants the transcript/subtitle text, a chapter summary, or cover image extracted. Prerequisite - bun; install with `curl -fsSL https://bun.sh/install | bash` or `npm i -g bun`, or run via `npx -y bun` if only npx is present.
 version: 0.0.2
 metadata:
-  partOf: transcript-digest (sub-skill for YouTube sources; siblings are rutube and local in this same skill set)
+  partOf: transcript-digest (sub-skill for YouTube sources; sibling is local in this same skill set)
   forkedFrom: baoyu-youtube-transcript (github.com/JimLiu/baoyu-skills)
   requires:
     anyBins:
@@ -162,7 +162,7 @@ Derivation needs a context budget, so `TRANSCRIBE_PROFILE` (or `TRANSCRIBE_CONTE
 
 ### Speaker Identification (`--speakers`)
 
-Follow `{baseDir}/../docs/speaker-identification.md` for the full process — it's shared with the `rutube` and `local` sub-skills in this same `transcript-digest/` skill set. In step 2 of that doc, the prompt template lives at `{baseDir}/../prompts/speaker-transcript.md`.
+Follow `{baseDir}/../docs/speaker-identification.md` for the full process — it's shared with the `local` sub-skill in this same `transcript-digest/` skill set. In step 2 of that doc, the prompt template lives at `{baseDir}/../prompts/speaker-transcript.md`.
 
 When `--speakers` is used, `--chapters` is implied — the processed output always includes chapter segmentation.
 
@@ -176,7 +176,7 @@ When `--speakers` is used, `--chapters` is implied — the processed output alwa
 ${BUN_X} {baseDir}/../scripts/chunk-and-label.ts <videoDir> --mode summary
 ```
 
-**If you write the file yourself, read the format spec FIRST** — before writing a single line of summary, open `{baseDir}/../docs/chapter-summary-format.md` (one file read; it is one directory *above* this skill, shared with the `rutube` and `local` sub-skills) and follow it exactly. A summary without a `# TLDR` block and a `[HH:MM:SS]` timestamp on every chapter heading is not this file, no matter how good the prose is.
+**If you write the file yourself, read the format spec FIRST** — before writing a single line of summary, open `{baseDir}/../docs/chapter-summary-format.md` (one file read; it is one directory *above* this skill, shared with the `local` sub-skill) and follow it exactly. A summary without a `# TLDR` block and a `[HH:MM:SS]` timestamp on every chapter heading is not this file, no matter how good the prose is.
 
 **Model size floor:** do not drive this workflow with a model below ~27B (Qwen 27B / Gemma 30B are the tested floor). Smaller models paraphrase instead of transcribing verbatim, drift into English on non-English transcripts, and mangle the response markers — all silently. See `{baseDir}/../docs/speaker-identification.md` § "Model size floor".
 

@@ -1,9 +1,9 @@
 ---
 name: local-transcript-digest
-description: Turns a transcript the user already has as a local file (not fetched by another skill) into a speaker-diarized, chaptered summary — same output shape as the youtube and rutube sub-skills, but for transcripts obtained by any other means (manual transcription, another tool's export, a pasted document, an SRT/VTT file downloaded separately). Use this whenever the user says things like "I have a transcript file, analyze/summarize/diarize it", "here's a transcript, split it into chapters and identify speakers", or pastes/points to transcript text without a YouTube or Rutube URL to fetch from. Do NOT use this if the user gives a YouTube or Rutube URL — use the youtube or rutube sub-skill instead, which fetch the transcript themselves.
+description: Turns a transcript the user already has as a local file (not fetched by another skill) into a speaker-diarized, chaptered summary — same output shape as the youtube sub-skill, but for transcripts obtained by any other means (manual transcription, another tool's export, a pasted document, an SRT/VTT file downloaded separately). Use this whenever the user says things like "I have a transcript file, analyze/summarize/diarize it", "here's a transcript, split it into chapters and identify speakers", or pastes/points to transcript text without a YouTube URL to fetch from. Do NOT use this if the user gives a YouTube URL — use the youtube sub-skill instead, which fetches the transcript itself. For a rutube.ru URL, ask the user to supply the transcript file and use this skill.
 version: 0.0.2
 metadata:
-  partOf: transcript-digest (sub-skill for local-file sources; siblings are youtube and rutube in this same skill set)
+  partOf: transcript-digest (sub-skill for local-file sources; sibling is youtube in this same skill set)
   requires:
     anyBins:
       - bun
@@ -12,7 +12,7 @@ metadata:
 
 # Transcript Digest
 
-Takes a transcript the user already has — as a file, or pasted text you save to a file — and runs it through the same speaker-diarization + chapter-segmentation + chapter-summary pipeline as `youtube-transcript-digest` and `rutube-transcript-digest`. No fetching, no video platform involved; this is the "I already have the text" entry point into that shared workflow.
+Takes a transcript the user already has — as a file, or pasted text you save to a file — and runs it through the same speaker-diarization + chapter-segmentation + chapter-summary pipeline as `youtube-transcript-digest`. No fetching, no video platform involved; this is the "I already have the text" entry point into that shared workflow.
 
 ## When the user has a transcript but no file yet
 
@@ -53,7 +53,7 @@ Either way, the script's job stops at "clean input file for the AI to process" �
 ## Workflow
 
 1. Run the script on the input file. It prints the path to the saved raw `transcript.md`.
-2. Read that file's prompt template at `{baseDir}/../prompts/speaker-transcript.md` (one directory above this skill, shared with the `youtube` and `rutube` sub-skills) and follow it to post-process the raw transcript into a speaker-labeled, chaptered version:
+2. Read that file's prompt template at `{baseDir}/../prompts/speaker-transcript.md` (one directory above this skill, shared with the `youtube` sub-skill) and follow it to post-process the raw transcript into a speaker-labeled, chaptered version:
    - If the raw file has timestamps (SRT block), identify speakers from context (title, channel, description if given, conversational cues) and segment into chapters by topic shift.
    - If the raw file is plain prose (no timestamps), do the same speaker identification and chapter segmentation, just omit the `[HH:MM:SS → HH:MM:SS]` markers since there's no timing data to anchor them to.
    - **Normalization is the default — do not wait for the user to ask for it.** Assume a local transcript file is raw ASR output (mid-sentence block cuts, broken words, garbled terms, heavy fillers) and post-process it as a **normalization pass**, not verbatim re-emission — see "Transcription Fidelity" in the prompt template. Verbatim re-emission of a garbled source just copies the input with chapter headings, which adds no value; produce verbatim only when the user explicitly asks for it.
@@ -77,7 +77,7 @@ See `{baseDir}/../docs/speaker-identification.md` for the shared term-normalizat
 ${BUN_X} {baseDir}/../scripts/chunk-and-label.ts <transcript.md> --mode summary
 ```
 
-**If you write the file yourself, read the format spec FIRST** — before writing a single line of summary, open `{baseDir}/../docs/chapter-summary-format.md` (one file read; it is one directory *above* this skill, shared with the `youtube` and `rutube` sub-skills) and follow it exactly. A summary without a `# TLDR` block and a chapter-per-theme breakdown is not this file, no matter how good the prose is.
+**If you write the file yourself, read the format spec FIRST** — before writing a single line of summary, open `{baseDir}/../docs/chapter-summary-format.md` (one file read; it is one directory *above* this skill, shared with the `youtube` sub-skill) and follow it exactly. A summary without a `# TLDR` block and a chapter-per-theme breakdown is not this file, no matter how good the prose is.
 
 Reminders specific to this skill: headings are `## <Chapter Title> [HH:MM:SS]`, omitting the bracket entirely when the source had no timing data. A local transcript almost never carries chapters of its own, so derive them — the model reads the whole transcript and splits it by theme, with every timestamp snapped to a real subtitle block (needs `TRANSCRIBE_PROFILE`; the file is then marked `chapters: derived`). An untimed source gets themed chapters with no timestamps at all rather than one undifferentiated blob.
 

@@ -1,6 +1,6 @@
 # Chapter Summary Format (shared)
 
-Used by `youtube-transcript-digest`, `rutube-transcript-digest`, and `transcript-digest` — this is the single source of truth for the `chapters-summary.md` format. Each of those skills' `SKILL.md` links here instead of duplicating this spec; only source-specific wrinkles stay in the individual skill.
+Used by `youtube-transcript-digest` and `local-transcript-digest` — this is the single source of truth for the `chapters-summary.md` format. Each of those skills' `SKILL.md` links here instead of duplicating this spec; only source-specific wrinkles stay in the individual skill.
 
 After `transcript.md` is finalized (speaker-labeled, chaptered), write `chapters-summary.md` in the same directory — an overall summary of the whole video/transcript, followed by one TLDR per chapter. Do this yourself (read the finished `transcript.md`, no separate sub-agent needed) unless the transcript is very long, in which case a sub-agent per chunk of chapters is fine (still have one of them, or yourself, write the TLDR block after all chapters are done). **Always** produce this file — it's the default final output, not an optional extra. Only skip it if the user explicitly says they just want the raw transcript.
 

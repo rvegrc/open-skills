@@ -1,5 +1,5 @@
 /**
- * publish — final step for every sub-skill (youtube / rutube / local). Writes the exports of
+ * publish — final step for every sub-skill (youtube / local). Writes the exports of
  * transcript.md and chapters-summary.md into the video dir, then uploads everything to the object
  * store (S3 when S3_BUCKET is set, else the local FsObjectStore): raw JSON under
  * `<source>/<id>/raw/`, the two .md files and every export under `<source>/<id>/processed/`.
@@ -12,7 +12,7 @@
  *   bun publish.ts <video-dir> [more dirs...]
  *
  * The id comes from the dir's meta.json (`videoId`); the source is the one whose id pattern it
- * matches — youtube (11 chars), rutube (32 hex) and local (64-hex content hash) never overlap.
+ * matches — youtube (11 chars) and local (64-hex content hash) never overlap.
  */
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join, resolve } from "path";
@@ -38,7 +38,7 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DOCUMENTS: ExportFilename[] = ["transcript.docx", "transcript.pdf", "chapters-summary.docx", "chapters-summary.pdf"];
 
-const SOURCES: Source[] = ["youtube", "rutube", "local"];
+const SOURCES: Source[] = ["youtube", "local"];
 
 function sourceOf(id: string): Source {
   const matches = SOURCES.filter((s) => {

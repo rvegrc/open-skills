@@ -4,7 +4,7 @@
  * model over an already-fetched raw transcript, one chapter per request, to produce the
  * speaker-labeled `transcript.md` and the `chapters-summary.md` companion.
  *
- * Used by all three transcript-digest sub-skills (youtube / rutube / local). It reads only
+ * Used by both transcript-digest sub-skills (youtube / local). It reads only
  * the cached output of their `main.ts` (`transcript.md` with frontmatter + `# Chapters`
  * + SRT `# Transcript`) — it never touches source-specific fetch code, so a single copy
  * serves every source (same rationale that puts docs/ and prompts/ at this shared level).
