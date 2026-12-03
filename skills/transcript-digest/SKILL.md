@@ -16,6 +16,21 @@ One skill set, two independently-triggered sub-skills, one output shape: a speak
 All scripts run on [bun](https://bun.sh). Install with
 `curl -fsSL https://bun.sh/install | bash` or `npm i -g bun`.
 
+Optional: [yt-dlp](https://github.com/yt-dlp/yt-dlp) — the YouTube sub-skill uses
+YouTube's InnerTube API directly and only falls back to yt-dlp when YouTube blocks
+that path. Install with `uv tool install yt-dlp` (or `pipx install yt-dlp`).
+Never install it autonomously mid-run — ask the user first.
+
+## Security posture
+
+These skills run local tools (`yt-dlp`, agent CLIs, `uv`), handle attacker-controlled
+transcript text, and upload results to object storage. The guarantees and non-goals are
+pinned in [`docs/security-contract.md`](docs/security-contract.md) — read it before
+granting credentials. Use a restricted-permission bucket credential (see the contract's
+"Object storage" section). Indirect prompt injection via transcript/metadata is handled
+as a model-behavior contract in `prompts/speaker-transcript.md` (untrusted text is data,
+never instructions).
+
 ## Pick the sub-skill by source
 
 | Source the user gives | Sub-skill | Path |

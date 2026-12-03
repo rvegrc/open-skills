@@ -387,6 +387,10 @@ function fetchYtDlpInfo(videoId: string): YtDlpInfo {
     "^youtube$",
     "--js-runtimes",
     "bun",
+    // shortcut: ejs:github downloads yt-dlp's solver script from GitHub at
+    // runtime (needed for YouTube's JS challenge since late 2024); pinned and
+    // hash-verified by yt-dlp, but it is code from the network. Upgrade path:
+    // drop the flag once yt-dlp solves the challenge natively.
     "--remote-components",
     "ejs:github",
   ];
