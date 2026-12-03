@@ -1,6 +1,15 @@
 ---
 name: humanizer-multi
-description: Remove AI writing patterns from text in any language by routing to the right bundled editor. Detects the language of the text (or each block of a mixed-language text) and delegates: English text goes to en/ (vendored blader/humanizer), Russian text goes to ru/ (a mix of humanizer-ru and prose-polish-ru), mixed text is split per block. Use whenever the user asks to "humanize", "de-AI", "убери воду", "очисти от AI", "сделай живым", "отредактируй", or complains that a text "sounds like a neural net" / "звучит как нейросеть" — regardless of the text's language. Do NOT use for writing text from scratch, translation, or spell-checking.
+description: >
+  Remove AI writing patterns from text in any language by routing to the right
+  bundled editor. Detects the language of the text (or each block of a
+  mixed-language text) and delegates - English text goes to en/ (vendored
+  blader/humanizer), Russian text goes to ru/ (a mix of humanizer-ru and
+  prose-polish-ru), mixed text is split per block. Use whenever the user asks to
+  "humanize", "de-AI", "убери воду", "очисти от AI", "сделай живым",
+  "отредактируй", or complains that a text "sounds like a neural net" /
+  "звучит как нейросеть" - regardless of the text's language. Do NOT use for
+  writing text from scratch, translation, or spell-checking.
 license: MIT
 metadata:
   version: "0.2.0"

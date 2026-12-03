@@ -1,6 +1,6 @@
 ---
 name: transcript-digest
-description: Entry point for turning any video, podcast or transcript file into a speaker-labeled transcript plus a per-chapter TLDR summary. Routes to the right sub-skill by source - youtube-transcript-digest for YouTube URLs, local-transcript-digest for a transcript file the user already has. There is no fetcher for rutube.ru (Rutube exposes no usable subtitle track); for a Rutube URL, ask the user for the transcript file and use local-transcript-digest. Use when the user asks to "get a transcript", "summarize this video/podcast", "download subtitles or captions", "identify speakers", "split a transcript into chapters", or provides a video URL or transcript file and wants the text, a chapter summary, or the cover image. Prerequisite - bun; install with `curl -fsSL https://bun.sh/install | bash` or `npm i -g bun`.
+description: Entry point for turning any video, podcast or transcript file into a speaker-labeled transcript plus a per-chapter TLDR summary. Routes to the right sub-skill by source - youtube-transcript-digest for YouTube URLs, local-transcript-digest for a transcript file the user already has. There is no fetcher for rutube.ru (Rutube exposes no usable subtitle track); for a Rutube URL, ask the user for the transcript file and use local-transcript-digest. Use when the user asks to "get a transcript", "summarize this video/podcast", "download subtitles or captions", "identify speakers", "split a transcript into chapters", or provides a video URL or transcript file and wants the text, a chapter summary, or the cover image.
 version: 0.0.3
 metadata:
   partOf: transcript-digest (this is the parent index; the two sub-skills below do the work)
@@ -10,6 +10,11 @@ metadata:
 
 One skill set, two independently-triggered sub-skills, one output shape: a speaker-labeled
 `transcript.md` and a `chapters-summary.md` TLDR beside it.
+
+## Prerequisites
+
+All scripts run on [bun](https://bun.sh). Install with
+`curl -fsSL https://bun.sh/install | bash` or `npm i -g bun`.
 
 ## Pick the sub-skill by source
 
