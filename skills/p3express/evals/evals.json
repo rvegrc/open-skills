@@ -1,0 +1,47 @@
+{
+  "skill_name": "p3express",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm starting a website rebuild for a mid-size logistics company. Set it up with P3.express: I need a project description, a deliverables breakdown, and a risk list. The client mentioned the site must be WCAG AA and handle 50k page views a day, but that's all the info I have so far.",
+      "expected_output": "Routed to initiation/SKILL.md (A04-A06). Produces three drafts: Project Description skeleton per docs/documents.md (purpose, cost/duration, requirements incl. WCAG AA and 50k views/day, in/out of scope, stakeholders), Deliverables Map with noun-phrase items (deliverables, not work), and Follow-Up Register risk entries with proposed custodians. Unknown facts (costs, dates, names) stay as 'TODO: fill from user' slots, not invented. Output notes the A07 peer review and A08 sponsor go/no-go come next.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Okay, new month on the migration project. What's planned for next month got reshuffled: the data-cleanup deliverable slipped, and the CFO now wants a fresh look before we continue. Write the message to the team and stakeholders for the month start.",
+      "expected_output": "Routed to monthly-initiation/SKILL.md (B01 + B05). Revises the monthly plan (custodians for next month's deliverables) and drafts the B05 focused communication per docs/focused-communication.md: one short message, expected achievements and risks for the upcoming month, everyone's role. Mentions the B02 peer review and B03 sponsor go/no-go as the gate the CFO's fresh look maps to; the decision itself stays with the sponsor.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Status check: we're 10 days from the beta deliverable and dev velocity dropped after two people got pulled to another project. Costs so far are fine. Draft a short weekly status report for the stakeholders and the recovery plan.",
+      "expected_output": "Routed to weekly-management/SKILL.md (C01-C02). Drafts a short, stakeholder-oriented status report with a forecast (beta date at risk given the staffing loss; cost on target), and a deviation response plan that is actionable and measurable - plus a note that critical recovery plans need sponsor approval and that the staffing loss can be recorded as a risk root cause. No invented numbers; missing metrics are TODO slots.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Two things landed today on the P3.express project I'm PMing: (1) the payment provider changed their API terms and the checkout integration might stop working in 3 weeks, (2) marketing now asks for a blog section that was never in scope. How do I handle these?",
+      "expected_output": "Routed to daily-management/SKILL.md (D01). Both items land as Follow-Up Register entry drafts: (1) a risk (uncertain future event, specific wording) with a proposed custodian and an actionable response, (2) a change request needing impact assessment, not silent scope creep. Notes escalation: critical items go to the sponsor. Nothing left 'in conversation only'.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Month 3 of our intranet project just ended. I need a lessons-learned session with the team and a quick way to check if stakeholders are happy. And write something nice to thank everyone.",
+      "expected_output": "Routed to monthly-closure/SKILL.md (E01-E03). Drafts: a short anonymous satisfaction questionnaire (aggregate-only results, per the Health Register contract), a facilitated lessons-learned workshop agenda that feeds improvement items into the Follow-Up Register, and the E03 focused communication - short, achievement-focused, thanking the team. Anonymity and aggregate-only handling of satisfaction data is explicit.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "We need to shut down the mobile app project next week. Budget got pulled. Product is partially delivered. Help me close it properly - handover, wrap-up, telling everyone.",
+      "expected_output": "Routed to project-closure/SKILL.md (F01-F06), with the note that a stop decision enters F via B03. Covers F01 hand-over of what exists (leftover tasks can pass to a support team), F02 final anonymous satisfaction evaluation, F04 archive (read-only, backed up, understandable to outsiders), F05 celebration, and F06 closure announcement drafted for the sponsor - positive framing even though the project was canceled. Go/no-go and the closure decision itself stay with the sponsor.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "Hey, I run a 3-person studio and I'm doing a small branding project for a bakery. P3.express sounds too heavy for us - is there a lighter way? What do we actually need to do to start?",
+      "expected_output": "Recognizes a micro-project (1-7 people) and routes per docs/micro-p3express.md: same sub-skill (initiation) but the micro flavor - four hats (Project Manager, Investor, Creator, User) instead of role appointments, a common understanding in a simple repository instead of the four formal documents, weekly cycles, go/no-go with the high-level decision makers. No heavy templates pushed onto a 3-person team.",
+      "files": []
+    }
+  ]
+}
