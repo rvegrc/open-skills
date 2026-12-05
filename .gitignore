@@ -13,6 +13,7 @@ __pycache__/
 *models/
 !*/models/README.md
 *.venv/
+tests/security/reports/
 uv.lock
 *target/
 *.claude/
