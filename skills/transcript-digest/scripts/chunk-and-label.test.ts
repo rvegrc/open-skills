@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  applyRedactions,
   assembleSummary,
   assembleTranscript,
   buildChapterPrompt,
@@ -18,6 +19,9 @@ import {
   type SpawnFn,
   parseModelSections,
   parseRawTranscript,
+  parseRedactionLines,
+  redactFrontmatter,
+  redactMetaJson,
   resolveConfig,
   toClock,
   toSeconds,
@@ -191,7 +195,7 @@ describe("derived chapters (source had none)", () => {
   });
 
   test("summarizeTranscript summarizes per derived chapter, with real timestamps", async () => {
-    const md = await summarizeTranscript(RAW_NO_CHAPTERS, {
+    const { summary: md } = await summarizeTranscript(RAW_NO_CHAPTERS, {
       chat: async () =>
         "===OVERALL===\nAll of it.\n===CHAPTERS===\n## [00:00:01] Greetings\nThey said hello.\n## [00:01:02] The real topic\nThey got into it.",
       profile: { contextTokens: 200_000, charsPerToken: 2.0 },
@@ -205,7 +209,7 @@ describe("derived chapters (source had none)", () => {
 
   test("summarizeTranscript does not derive when the source already has chapters", async () => {
     let derives = 0;
-    const md = await summarizeTranscript(RAW, {
+    const { summary: md } = await summarizeTranscript(RAW, {
       chat: async () => "===OVERALL===\nx\n===CHAPTERS===\n## [00:00:00] Intro\ny\n## [00:01:00] Deep dive\nz",
       profile: { contextTokens: 200_000, charsPerToken: 2.0 },
       deriveChapters: async () => {
@@ -219,7 +223,7 @@ describe("derived chapters (source had none)", () => {
   });
 
   test("summarizeTranscript falls back to one whole-transcript section with no deriver", async () => {
-    const md = await summarizeTranscript(RAW_NO_CHAPTERS, {
+    const { summary: md } = await summarizeTranscript(RAW_NO_CHAPTERS, {
       chat: async () => "===OVERALL===\nAll of it.\n===CHAPTERS===\n## [00:00:00] Example Talk\nEverything.",
       profile: { contextTokens: 200_000, charsPerToken: 2.0 },
     });
@@ -507,7 +511,7 @@ describe("summarizeTranscript", () => {
       calls.push(m);
       return groupReply;
     };
-    const out = await summarizeTranscript(RAW, { chat, profile: bigProfile });
+    const { summary: out } = await summarizeTranscript(RAW, { chat, profile: bigProfile });
 
     expect(calls).toHaveLength(1);
     expect(calls[0][0].content).toContain("===OVERALL===");
@@ -525,7 +529,7 @@ describe("summarizeTranscript", () => {
       const isReduce = m[1].content.includes("Per-chapter summaries:");
       return isReduce ? "Reduced overall." : groupReply;
     };
-    const out = await summarizeTranscript(RAW, { chat, profile: smallProfile });
+    const { summary: out } = await summarizeTranscript(RAW, { chat, profile: smallProfile });
 
     expect(calls.length).toBeGreaterThan(2); // 2+ group calls plus one reduce
     const reduceCalls = calls.filter((m) => m[1].content.includes("Per-chapter summaries:"));
@@ -540,7 +544,7 @@ describe("summarizeTranscript", () => {
 
   test("marks a chapter the model omitted instead of dropping it", async () => {
     const chat = async () => "===OVERALL===\nAll of it.\n===CHAPTERS===\n## [00:00:00] Intro\nOnly this one.\n";
-    const out = await summarizeTranscript(RAW, { chat, profile: bigProfile });
+    const { summary: out } = await summarizeTranscript(RAW, { chat, profile: bigProfile });
 
     expect(out).toContain("## [00:01:00] Deep dive");
     expect(out).toContain("(no summary returned for this chapter)");
@@ -555,5 +559,158 @@ describe("summarizeTranscript", () => {
       onGroup: (i, total) => seen.push(`${i}/${total}`),
     });
     expect(seen).toEqual(["1/1"]);
+  });
+});
+
+describe("privacy mode (redaction)", () => {
+  const RAW_PRIVACY = `---
+title: Example Talk
+channel: Some Channel
+url: "https://youtube.com/watch?v=abc"
+speakers: Alice (host), Bob (guest)
+description: A chat with Bob's colleague John Smith about things.
+---
+
+# Example Talk
+
+A chat with Bob's colleague John Smith about things.
+
+# Chapters
+
+* [00:00:00] — Intro
+* [00:01:00] — Deep dive
+
+# Transcript
+
+1
+00:00:01,000 --> 00:00:04,000
+Hello there, welcome. Contact me at john@example.com.
+
+2
+00:00:05,000 --> 00:00:08,000
+Glad to be here. My colleague John Smith agrees.
+
+3
+00:01:02,000 --> 00:01:06,000
+Now the real topic.
+`;
+
+  test("parseRedactionLines extracts `REDACTED a => b` pairs from a reply body", () => {
+    const map = parseRedactionLines("noise\nREDACTED John Smith => [PERSON]\nREDACTED john@example.com => [EMAIL]");
+    expect(map).toEqual({ "John Smith": "[PERSON]", "john@example.com": "[EMAIL]" });
+  });
+
+  test("parseModelSections splits a three-section reply and drops REDACTIONS from the labeled body", () => {
+    const r = parseModelSections(
+      "===LABELED===\n**Alice:** Hi. [00:00:01 → 00:00:04]\n===TLDR===\nThey greet.\n===REDACTIONS===\nREDACTED John Smith => [PERSON]"
+    );
+    expect(r.labeled).toBe("**Alice:** Hi. [00:00:01 → 00:00:04]");
+    expect(r.tldr).toBe("They greet.");
+    expect(r.redactions).toEqual({ "John Smith": "[PERSON]" });
+  });
+
+  test("parseModelSections without a REDACTIONS section returns an empty map", () => {
+    const r = parseModelSections("===LABELED===\n**Alice:** Hi.\n===TLDR===\nThey greet.");
+    expect(r.redactions).toEqual({});
+  });
+
+  test("applyRedactions replaces longest source first", () => {
+    const out = applyRedactions("John Smith and John came.", { John: "[PERSON 2]", "John Smith": "[PERSON]" });
+    expect(out).toBe("[PERSON] and [PERSON 2] came.");
+  });
+
+  test("redactFrontmatter redacts scalar values and re-quotes when redaction introduces YAML chars", () => {
+    const fm = redactFrontmatter(
+      '---\ntitle: Talk with John Smith\nspeakers: "Alice (host), Bob (guest)"\nurl: "https://x"\n---',
+      { "John Smith": "[PERSON]" }
+    );
+    expect(fm).toContain('title: "Talk with [PERSON]"'); // `[` is YAML-significant → re-quoted
+    expect(fm).toContain('speakers: "Alice (host), Bob (guest)"');
+    expect(fm).toContain('url: "https://x"');
+    // A replacement with `:` (YAML-significant) must not land unescaped.
+    const quoted = redactFrontmatter("---\ntitle: Plain\n---", { Plain: "a: b" });
+    expect(quoted).toContain('title: "a: b"');
+  });
+
+  test("redactMetaJson redacts title/channel only, keeps other keys", () => {
+    const out = redactMetaJson('{"videoId":"abc","title":"Talk with John Smith","channel":"Ch"}', {
+      "John Smith": "[PERSON]",
+    });
+    const parsed = JSON.parse(out);
+    expect(parsed.title).toBe("Talk with [PERSON]");
+    expect(parsed.videoId).toBe("abc");
+  });
+
+  test("chunkAndLabel in privacy mode redacts both files and returns the map", async () => {
+    const { transcript, summary, redactions } = await chunkAndLabel(RAW_PRIVACY, {
+      chat: async (messages) => {
+        if (messages[0].content.includes("top-level TLDR")) return "The overall gist.";
+        return [
+          "===LABELED===",
+          "**Alice:** Hi. [00:00:01 → 00:00:04]",
+          "===TLDR===",
+          "They greet; John Smith is mentioned.",
+          "===REDACTIONS===",
+          "REDACTED John Smith => [PERSON]",
+          "REDACTED john@example.com => [EMAIL]",
+        ].join("\n");
+      },
+      promptTemplate: "TPL Security boundary",
+      privacy: true,
+    });
+    expect(redactions).toEqual({ "John Smith": "[PERSON]", "john@example.com": "[EMAIL]" });
+    expect(transcript).not.toContain("John Smith");
+    expect(transcript).not.toContain("john@example.com");
+    expect(summary).not.toContain("John Smith");
+    // The TLDR the model wrote still contained the name — the deterministic pass redacts it.
+    expect(summary).toContain("[PERSON]");
+  });
+
+  test("chunkAndLabel carries known redactions into later chapter prompts", async () => {
+    const seen: string[] = [];
+    await chunkAndLabel(RAW_PRIVACY, {
+      chat: async (messages) => {
+        if (messages[0].content.includes("top-level TLDR")) return "gist";
+        seen.push(messages[1]?.content ?? "");
+        return "===LABELED===\nx\n===TLDR===\ny\n===REDACTIONS===\nREDACTED John Smith => [PERSON]";
+      },
+      promptTemplate: "TPL Security boundary",
+      privacy: true,
+    });
+    expect(seen[0]).not.toContain("Fixed replacements");
+    expect(seen[1]).toContain("Fixed replacements");
+    expect(seen[1]).toContain("John Smith => [PERSON]");
+  });
+
+  test("chunkAndLabel without privacy leaves both files untouched", async () => {
+    const { transcript, redactions } = await chunkAndLabel(RAW_PRIVACY, {
+      chat: async (messages) => {
+        if (messages[0].content.includes("top-level TLDR")) return "gist";
+        return "===LABELED===\n**Alice:** Hi.\n===TLDR===\ny";
+      },
+      promptTemplate: "TPL",
+    });
+    expect(redactions).toBeUndefined();
+    expect(transcript).toContain("John Smith");
+  });
+
+  test("buildChapterPrompt in privacy mode announces it in the system prompt", () => {
+    const msgs = buildChapterPrompt("TPL", { title: "T", description: "D", chapterTitle: "C", chapterClock: "00:00:00" }, "srt", {
+      privacy: true,
+    });
+    expect(msgs[0].content).toContain("PRIVACY MODE is ON");
+    expect(msgs[0].content).toContain("===REDACTIONS===");
+  });
+
+  test("summarizeTranscript in privacy mode redacts summary frontmatter and returns the map", async () => {
+    const { summary, redactions } = await summarizeTranscript(RAW_PRIVACY, {
+      chat: async () =>
+        "===OVERALL===\nAll.\n===CHAPTERS===\n## [00:00:00] Intro\ny\n## [00:01:00] Deep dive\nz\n===REDACTIONS===\nREDACTED John Smith => [PERSON]",
+      profile: { contextTokens: 200_000, charsPerToken: 2.0 },
+      privacy: true,
+    });
+    expect(redactions).toEqual({ "John Smith": "[PERSON]" });
+    expect(summary).not.toContain("John Smith");
+    expect(summary).toContain("[PERSON]");
   });
 });

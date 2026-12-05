@@ -40,6 +40,8 @@ ${BUN_X} {baseDir}/../scripts/chunk-and-label.ts <videoDir> --env-file /path/to/
 ${BUN_X} {baseDir}/../scripts/chunk-and-label.ts <videoDir> --endpoint URL --model NAME [--api-key KEY]
 # subscription (no API key) — uses your logged-in claude/codex/kimi CLI (recipe in .env):
 ${BUN_X} {baseDir}/../scripts/chunk-and-label.ts <videoDir> --backend cli
+# personal-data removal — see "Privacy mode" below:
+${BUN_X} {baseDir}/../scripts/chunk-and-label.ts <videoDir> --privacy
 ```
 
 Precedence: CLI flags > process env > `.env` file. Bun auto-loads a `.env` from the working directory; the script also looks for one next to the video output and in the scripts dir. Real `.env` files are git-ignored.
@@ -65,3 +67,16 @@ There is also an effective-context problem: a small model advertising 32k degrad
 ## Term normalization (non-English transcripts)
 
 Non-English videos (Russian in particular) constantly transliterate English technical terms phonetically (e.g. "гол режим" for "goal mode", "харнесс" for "harness", "гардрейлы" for "guardrails", "хуки" for "hooks", "промпт" for "prompt", "агент" for "agent"). When writing the speaker-labeled transcript and chapter summary, use the original English term instead of the transliteration wherever the term refers to a technical concept, tool, or product name — the transliteration is a speech-to-text artifact, not the actual word the speaker meant. Keep the rest of the sentence in the source language; don't translate the whole transcript, just swap the term back to English.
+
+## Privacy mode (personal-data redaction) — opt-in
+
+When the user asks to remove personal data ("de-identify", "make it anonymous", "remove names/contacts"), run the post-processing in **privacy mode**; otherwise do not — the default keeps names as spoken. Two ways to turn it on:
+
+- **Agent-driven:** apply the "Personal-data redaction (privacy mode)" section of `prompts/speaker-transcript.md` when you post-process the transcript and write the summary yourself. Keep the replacements consistent across the transcript and `chapters-summary.md` (same person → same `[PERSON n]`), and apply them to the frontmatter/description you re-emit too.
+- **Script-driven:** `chunk-and-label.ts --privacy` (`--mode label`, `summary` or `both`). It collects every replacement the model reports, applies them deterministically to frontmatter, description, chapter titles, and the assembled files, and saves `redaction-map.json` next to the output — a local, human-reviewable record of `source => replacement` pairs. The map file is never uploaded (the object-store key allowlist has no entry for it).
+
+The public/private decision rule lives in the prompt section above; the default is fail-closed (unsure ⇒ private). The model redacts what it rewrites; the script applies the reported map to what the model never sees re-emitted (frontmatter, metadata), so both `.md` files come out consistent.
+
+**publish.ts closes the loop:** the sentence-level exports (`transcript.json/srt/vtt/tsv`) are rebuilt from the raw cached sentences, which still carry the personal data — `publish.ts` detects `redaction-map.json` and applies the same map to the sentences, `meta.json` title/channel, and the raw JSON uploaded to the object store, so no export or upload re-leaks what the `.md` files removed. Local originals (`meta.json`, `transcript-raw.json`, `transcript-sentences.json`, the user's input file) are never modified — only the derived exports and uploads are redacted copies. Delete `redaction-map.json` before publishing only if you deliberately want unredacted exports.
+
+Privacy mode cannot promise anonymization: the model may miss a name (dialects, transcription variants), and pseudonyms are reversible via the local map. It is a redaction pass, not a guarantee — a human review before sharing is still on the operator.

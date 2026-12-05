@@ -21,6 +21,12 @@ Trusted input: CLI flags, output paths, and anything the person invoking the ski
 5. **No autonomous tool install.** If `yt-dlp` fallback is needed but the binary isn't present, the skill asks the user before installing anything — it does not silently shell out to a package manager.
 5a. **`yt-dlp` runs locked down.** The fallback invokes yt-dlp with `--ignore-config` (operator config in `~/.config/yt-dlp` cannot inject flags like `--exec` into the run) and pins `--use-extractors ^youtube$`. One exception is documented in code: `--remote-components ejs:github` makes yt-dlp download its JS-challenge solver script from GitHub at runtime — that *is* code fetched from the network, pinned and hash-verified by yt-dlp itself, and required since YouTube's late-2024 JS challenge. There is no flag-free alternative yet.
 6. **Bounded regex cost.** The URL/video-ID extraction patterns are anchored alternations over a small fixed set of hosts with a bounded capture group (`{11}` / `{32}` chars) — no nested quantifiers that could catastrophically backtrack on adversarial input. Guarded by a timing regression test.
+7. **Privacy mode redaction is applied, not just requested.** `--privacy` makes the model redact what it rewrites and report every replacement (`REDACTED <source> => <replacement>`); `chunk-and-label.ts` then applies the reported map deterministically to the frontmatter, description, chapter titles and assembled files (so a name in metadata the model never re-emitted cannot survive), and `publish.ts` applies the same map to the raw sentences, `meta.json` and the raw JSON uploaded to the store — no export or upload re-leaks what the `.md` files removed. `redaction-map.json` stays local (the object-store key allowlist has no entry for it, so it cannot be uploaded), and local original inputs are never modified. Frontmatter values re-emitted after redaction go through the same YAML re-escaping as guarantee #1 (`redactYamlValue`). Redaction is best-effort by a model, not a cryptographic guarantee — see the non-goal below.
+
+### Privacy-mode non-goals
+
+- **Not anonymization.** Pseudonyms (`[PERSON]`) are reversible by anyone holding the local `redaction-map.json`, and the model can miss a name (transcription variants, dialects, indirect references like "my daughter"). Fail-closed defaults reduce misses, not eliminate them: a human review before sharing is still the operator's job.
+- **Not a classifier of public vs private people.** The public/private decision is a documented model rule (prompt "Personal-data redaction (privacy mode)"): participants on a public recording and public figures in their public role are kept; mentioned third parties and contact data are redacted; unsure ⇒ redacted. A determined adversarial speaker can still steer borderline cases wrong; the map file exists precisely so a human can audit every replacement the model made.
 
 ## Shared orchestrator (`scripts/chunk-and-label.ts`)
 
@@ -32,6 +38,7 @@ The post-processing orchestrator is shared across all three sub-skills because i
 - **No shell injection in CLI backends.** The subscription-CLI backend (`makeCliChat`) invokes the agent CLI via `spawnSync(command, args)` with an argument array and the prompt piped over stdin — never a concatenated shell string (same discipline as guarantee #3).
 - **Derived chapter titles cannot forge markdown structure.** When the source carries no chapters, `scripts/chapters.ts` has the model segment the transcript — so the resulting titles are model output derived from untrusted transcript text, and they land inside `## [HH:MM:SS] <title>` headings. `cleanChapterTitle` flattens each title to a single line, drops `#` wherever it appears, strips leading list markers, and caps its length, so a title cannot open a second heading or list item. Covered by `scripts/chapters.test.ts` and mutated by `stryker.shared.conf.json`.
 - **Derived timestamps are never model-authored.** Every time the model returns is snapped to the start of an actual SRT block (`parseDerivedChapters` → `snapToBlock`), so a hallucinated or interpolated timecode cannot reach `transcript.md`/`chapters-summary.md`; a chapter can be at the wrong place in the transcript, never at a time the transcript does not have.
+- **Privacy mode: reported replacements are data, and their application is bounded.** A `REDACTED <source> => <replacement>` line is parsed as a literal `source => replacement` pair and applied with plain string splitting (no regex compilation of untrusted text), longest source first so a short source cannot corrupt a longer one. A crafted "replacement" is still re-escaped on its way into frontmatter (same rule as guarantee #1), so it cannot forge YAML structure.
 - **Non-goal: not a sandbox for the model or its endpoint.** `--endpoint`/`--model`/`--api-key`/`.env` and the chosen CLI are trusted operator config, same trust level as any local script's arguments.
 
 ## Non-goals
@@ -52,6 +59,7 @@ Each sub-skill (`youtube/`, `local/`) has its own copy of these tests under its 
 | Prompt-injection boundary | `prompts/speaker-transcript.md` (model-behavior contract, not unit-testable) |
 | Shared orchestrator summary-title YAML | `transcript-digest/scripts/security.test.ts` → `security/yaml: *` |
 | Derived chapter titles / snapped timestamps | `transcript-digest/scripts/chapters.test.ts` |
+| Privacy-mode redaction (map parsing, application, frontmatter re-escape) | `transcript-digest/scripts/chunk-and-label.test.ts` → `privacy mode (redaction): *` |
 
 Mutation testing (`npx stryker run <config>` from the repo root) — one config **per copy**, so coverage must be checked independently:
 

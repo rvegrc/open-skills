@@ -34,6 +34,7 @@ import {
   transcriptTsv,
   type TimedText,
 } from "./formats.ts";
+import { applyRedactions, redactMetaJson, type RedactionMap } from "./chunk-and-label.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DOCUMENTS: ExportFilename[] = ["transcript.docx", "transcript.pdf", "chapters-summary.docx", "chapters-summary.pdf"];
@@ -70,22 +71,41 @@ function renderDocuments(dir: string): ExportFilename[] {
   return [];
 }
 
+/** Privacy mode: read the redaction map the post-processing step saved next to the outputs. */
+function readRedactions(dir: string): RedactionMap {
+  const mapPath = join(dir, "redaction-map.json");
+  if (!existsSync(mapPath)) return {};
+  const map = JSON.parse(readFileSync(mapPath, "utf-8")) as RedactionMap;
+  if (!map || typeof map !== "object" || Array.isArray(map)) throw new Error(`${mapPath} is not a redaction map`);
+  return map;
+}
+
+/** Privacy mode: redact a meta.json's title/channel when a redaction map is present. */
+function redactMetaJsonIfAny(metaJson: string, redactions: RedactionMap): string {
+  return Object.keys(redactions).length ? redactMetaJson(metaJson, redactions) : metaJson;
+}
+
 async function publish(dir: string): Promise<void> {
   const metaPath = join(dir, "meta.json");
   if (!existsSync(metaPath)) throw new Error(`${dir}: no meta.json — re-run the sub-skill's main.ts first`);
   const metaJson = readFileSync(metaPath, "utf-8");
-  const meta = JSON.parse(metaJson) as { videoId: string; title?: string; channel?: string; duration?: number };
-  const source = sourceOf(meta.videoId);
 
   const transcript = readFileSync(join(dir, "transcript.md"), "utf-8");
   const summary = readFileSync(join(dir, "chapters-summary.md"), "utf-8");
-  const snippetsJson = readOptional(join(dir, "transcript-raw.json"), "[]");
-  const sentencesJson = readOptional(join(dir, "transcript-sentences.json"), "[]");
+  // Privacy mode: exports are rebuilt from raw sentences and meta.json, which still carry the
+  // personal data the model redacted from the .md files — apply the same map so no export re-leaks it.
+  // Local originals stay intact; only the exports and uploads are redacted copies.
+  const redactions = readRedactions(dir);
+  const metaJsonRedacted = redactMetaJsonIfAny(metaJson, redactions);
+  const meta = JSON.parse(metaJsonRedacted) as { videoId: string; title?: string; channel?: string; duration?: number };
+  const source = sourceOf(meta.videoId);
+  const snippetsJson = applyRedactions(readOptional(join(dir, "transcript-raw.json"), "[]"), redactions);
+  const sentencesJson = applyRedactions(readOptional(join(dir, "transcript-sentences.json"), "[]"), redactions);
 
   const cues = sentenceCues(JSON.parse(sentencesJson) as TimedText[]);
-  const parsed = parseSummary(summary);
   // A raw (not yet chaptered) transcript.md has no `##` chapters; the summary always does.
   const headings = parseChapterHeadings(transcript);
+  const parsed = parseSummary(summary);
   const navChapters = headings.length ? headings : parsed.chapters;
   const lastEnd = cues.at(-1)?.end ?? 0;
   const lastStart = Math.max(0, ...navChapters.map((c) => c.start), ...parsed.chapters.map((c) => c.start));
@@ -105,18 +125,18 @@ async function publish(dir: string): Promise<void> {
     texts["chapters-summary.vtt"] = toVtt(summaryCues(parsed, end));
     texts["chapters-summary.tsv"] = summaryTsv(parsed, end);
   }
-  for (const [name, body] of Object.entries(texts)) writeFileSync(join(dir, name), body);
+  for (const [name, body] of Object.entries(texts)) writeFileSync(join(dir, name), body ?? "");
   const documents = renderDocuments(dir);
 
   const repo = createTranscriptRepository(process.env);
   const metadata = { title: meta.title ?? "", channel: meta.channel ?? "" };
-  await repo.saveRaw(source, meta.videoId, { meta: metaJson, snippets: snippetsJson, sentences: sentencesJson }, metadata);
+  await repo.saveRaw(source, meta.videoId, { meta: metaJsonRedacted, snippets: snippetsJson, sentences: sentencesJson }, metadata);
   const keys = await repo.saveProcessed(source, meta.videoId, { transcript, summary }, metadata);
   const exports: [ExportFilename, string | Buffer][] = [
     ...(Object.entries(texts) as [ExportFilename, string][]),
     ...documents.map((name) => [name, readFileSync(join(dir, name))] as [ExportFilename, Buffer]),
   ];
-  await Promise.all(exports.map(([name, body]) => repo.saveExport(source, meta.videoId, name, body, metadata)));
+  await Promise.all(exports.map(([name, body]) => repo.saveExport(source, meta.videoId, name, body ?? "", metadata)));
 
   const names = exports.map(([name]) => name.split(".").pop());
   console.log(`published ${dir} -> ${keys.bucket}: ${source}/${meta.videoId}/processed/ md + ${exports.length} exports (${[...new Set(names)].join(", ")})`);

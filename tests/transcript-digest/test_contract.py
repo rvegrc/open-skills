@@ -89,3 +89,40 @@ def test_publish_sources_exclude_rutube():
     assert m, "SOURCES array not found in publish.ts"
     assert '"rutube"' not in m.group(1), f"publish.ts SOURCES still includes rutube: {m.group(1)}"
     assert '"youtube"' in m.group(1) and '"local"' in m.group(1)
+
+
+# --- privacy mode (personal-data redaction, opt-in) ---
+
+def test_prompt_defines_public_vs_private_name_rule():
+    prompt = (ROOT / "prompts" / "speaker-transcript.md").read_text(encoding="utf-8")
+    assert "Personal-data redaction (privacy mode)" in prompt, "prompt must have a privacy-mode section"
+    # The user-visible rule: speakers on the recording are public, incidental mentions are private.
+    assert "speaking on it" in prompt and "mentioned incidentally" in prompt
+    assert re.search(r"cannot decide.*treat the name as private", prompt, re.S), "unsure case must fail closed (redact)"
+
+
+def test_shared_orchestrator_has_privacy_flag_and_map():
+    orchestrator = (ROOT / "scripts" / "chunk-and-label.ts").read_text(encoding="utf-8")
+    assert '--privacy' in orchestrator, "chunk-and-label.ts must expose a --privacy flag"
+    assert "redaction-map.json" in orchestrator, "privacy mode must persist the replacement map for review"
+
+
+def test_publish_applies_map_to_raw_exports():
+    publish = (ROOT / "scripts" / "publish.ts").read_text(encoding="utf-8")
+    # publish.ts rebuilds exports from raw sentences; privacy mode must redact them with the map.
+    assert "readRedactions" in publish and "redaction-map.json" in publish
+    assert "applyRedactions" in publish, "publish must apply the map to sentence-level exports"
+
+
+def test_privacy_mode_is_opt_in_not_default():
+    parent = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    assert "Privacy option" in parent and "Off by default" in parent
+    # And the sub-skills gate it on an explicit user request.
+    for sub in [LOCAL, YOUTUBE]:
+        assert "only if the user asked" in sub, "privacy mode must stay opt-in in each sub-skill"
+
+
+def test_speaker_identification_doc_documents_privacy_mode():
+    doc = (ROOT / "docs" / "speaker-identification.md").read_text(encoding="utf-8")
+    assert "Privacy mode" in doc and "--privacy" in doc
+    assert "redaction-map.json" in doc, "doc must tell the agent where the map lands and that it stays local"

@@ -9,6 +9,7 @@ Video, podcast, or transcript file → **speaker-labeled transcript** + **per-ch
 - YouTube URL or local file (SRT/VTT/txt/md) — one entry point, two standalone sub-skills;
 - Agent-driven or script-driven (`chunk-and-label.ts`, any OpenAI-compatible endpoint)
 - Model-size-aware chunking, speaker identification, term normalization
+- Opt-in privacy mode: private names and contact data → stable pseudonyms, applied to exports and uploads too
 - Exports: JSON, SRT, VTT, TSV, DOCX, PDF + object-store upload
 - Documented security contract for untrusted input
 - Covered by unit tests

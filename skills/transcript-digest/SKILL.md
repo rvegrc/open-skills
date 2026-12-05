@@ -46,6 +46,13 @@ to supply the transcript as a file, then following `local-transcript-digest`.
 Read the chosen sub-skill's `SKILL.md` and follow it. Do not mix them: each is self-contained,
 with its own `scripts/` and its own tests, so any one can be lifted out standalone.
 
+**Privacy option:** if the user asks to remove personal data ("de-identify", "make it
+anonymous", "remove names/contacts"), run the post-processing in privacy mode — the rules,
+the script flag and the export handling are in
+[`docs/speaker-identification.md`](docs/speaker-identification.md) § "Privacy mode".
+Private names and contact data are pseudonymized (`[PERSON]`, `[EMAIL]`…) while speakers on
+a public recording and public figures stay named. Off by default.
+
 ## What every sub-skill shares
 
 Convention lives at this level; code does not (except the orchestrator below).
