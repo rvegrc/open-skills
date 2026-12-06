@@ -54,6 +54,9 @@ uv run pytest tests/humanizer-multi/   # one skill
 - `tests/humanizer-multi/` — linter unit tests (hard bans fail the gate, soft markers only warn), e2e routing contract (language detection + SKILL.md routes), parity tests that fail when an installed source skill drifts from the mix.
 - `tests/transcript-digest/` — contract tests: two sub-skills (youtube, local), no rutube fetcher, Rutube URLs routed to local, shared docs/scripts intact. The skill's own bun tests live beside its scripts and need bun.
 - `tests/p3express/` — contract tests: seven sub-skills (one per activity group), full A01–G03 activity coverage, routing table and shared docs intact, OMIMO attribution present.
+- `tests/concat-edit/` — contract tests: guidance routing table, review-record template, time convention, the documented 0.2.13 MCP operation set, and the approval/export boundaries; the eval set is pinned by `test_concat_edit_evals.py`.
 - `tests/check-memory.sh` — project memory format check, runs in `.githooks/pre-commit`.
+- `tests/test_skill_coverage.py` — fails when a skill ships without its `tests/<name>/` directory.
+- `tests/test_skill_security.py` — static security check over every skill: secret-looking literals in tracked files and runtime pipe-to-shell in executable code; complements the manual scanners in `tests/security/`.
 
 Third-party skills are pinned in [`skills-lock.json`](skills-lock.json).

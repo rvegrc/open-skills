@@ -19,6 +19,9 @@ export SKILL_SCAN_MODEL="model-id-as-the-endpoint-lists-it"
 ```
 
 Keys are exported only to the scanner subprocesses, never written to reports.
+A template listing every key lives at the repo root: [`.env.example`](../../.env.example).
+Keep the real file outside the repo (e.g. `/etc/openskills.env`, mode 600) and
+`source` it before running.
 
 ## Setup (uv)
 

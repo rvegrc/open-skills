@@ -1,0 +1,24 @@
+{
+  "editor": {
+    "version": null,
+    "mode": null
+  },
+  "sources": [],
+  "time_convention": "original-source seconds; start inclusive, end exclusive",
+  "ranges": [],
+  "output_profile": null,
+  "range_review": {
+    "proposal": null,
+    "approval_message": null
+  },
+  "project": {
+    "path": null,
+    "revision": null,
+    "referenced_media_identities": []
+  },
+  "preview": null,
+  "preview_approval": null,
+  "exports": [],
+  "checks": [],
+  "limitations": []
+}

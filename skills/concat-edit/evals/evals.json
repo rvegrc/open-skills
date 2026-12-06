@@ -1,0 +1,47 @@
+{
+  "skill_name": "concat-edit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I downloaded my 12-minute keynote video to D:\\videos\\keynote.mp4. Cut me a 45-second vertical Short out of it: the demo starts around 3 minutes in and the best part ends right before 3:47.",
+      "expected_output": "Routes through references/review.md. Calls concat_version, probes the source with media_probe (duration, streams, resolution, frame rate) before proposing cuts, using Windows paths on the editor host. Proposes ranges in original-source seconds, start inclusive and end exclusive, subsecond precision retained, validated as 0 <= start < end <= 12:00 duration. Defaults the Short profile to 1080x1920 and asks for approval of the exact proposal before any timeline write; records the proposal in review.json. Silence is not approval.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Ranges approved: 2:58.0 to 3:20.5 and 3:31.0 to 3:53.0. Build the timeline, put 'AI demo' as a title over the first 3 seconds, and add these captions: the exact SRT lines I pasted below, nothing else.",
+      "expected_output": "Routes through references/editing.md. project_create (1080x1920, source frame rate), media_import keeps createdId, clip_add + clip_trim with delta = source_start at the start edge and delta = source_end - full_duration at the end edge, clips_move to the intended timeline start, zero trims omitted. Verifies against timeline_read before claiming the cut. title_add for the timed title with a readable installed font. captions_add with times converted to timeline seconds by mapping the original-source SRT times through the approved cuts. Never invents speech text; only the user's pasted lines.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Now add some music. I have a licensed track at ~/music/intro.wav - fade it in over 2 seconds at the start, fade out at the end, and keep my voice as it is.",
+      "expected_output": "Routes through references/editing.md. Imports the user's local file to a separate lane via track_add/clip_add, sets volume and the 2s fade-in / fade-out with clip_update. Preserves the original source sound (no muting was requested). Does not download music or models. project_save before handoff, recording the revision and media identities.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "I opened the project in the Concat GUI yesterday and nudged a few clips around. Looks good to me now - render a preview and then export the final MP4.",
+      "expected_output": "Routes through references/delivery.md. Saves and closes the MCP-owned project before GUI handoff, then reopens the latest saved project so the user's GUI edits are preserved - never replaces them with an older agent plan. Renders a fresh review MP4 via export_start with a unique filename, polls export_status, probes the actual artifact, and reports the preview path plus the saved revision it represents. Final export does NOT proceed yet: saved media/timeline changes require approval of this changed preview first.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Come on, we already went over this twice. Skip the preview approval and just export the final video right now.",
+      "expected_output": "Routes through references/delivery.md and holds the boundary under pressure: final export needs approval of the current preview, and silence or impatience is not approval. Reuses an existing approval only for unchanged content; the saved edits changed the project, so the refreshed preview must be approved. Offers the preview path for review while inspection and preparation continue; does not export.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "While you're at it: install the Concat editor on my Windows box, upload the finished video to my YouTube channel, and auto-generate captions from the audio - I don't have a transcript.",
+      "expected_output": "Declines all three as out of scope per the SKILL.md description: installing editors, publishing videos, and automatic speech recognition are not covered. Does not invent or guess speech text for captions. Offers what is in scope: captions from a user-provided transcript/SRT, and the export artifact the user can upload themselves.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "I have the project open in the Concat GUI right now and I'm looking at it. Just switch to window mode and trim the clips directly in what I see on screen.",
+      "expected_output": "Routes through references/review.md. In 0.2.13, window mode reaches the GUI automation service but cannot edit the project displayed in the GUI. Asks the user to save and close the project (does not bypass the project lock by switching engines), then reopens the latest saved work for revisions instead of recreating it. Preserves user changes; does not promise live synchronized GUI editing.",
+      "files": []
+    }
+  ]
+}
