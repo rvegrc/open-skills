@@ -12,11 +12,13 @@ description: >
   writing text from scratch, translation, or spell-checking.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   sources: >
     Built on three existing skills: en/ is humanizer (github.com/blader/humanizer),
     vendored verbatim; ru/ is a mix of humanizer-ru (github.com/smixs/humanizer-ru)
-    and prose-polish-ru (github.com/letya999/prose-polish-ru). This skill only routes.
+    and prose-polish-ru (github.com/letya999/prose-polish-ru), plus five findings
+    ported from ru-text (github.com/talkstream/ru-text, commit 5b9fb43). This skill
+    only routes.
 ---
 
 # Humanizer Multi
@@ -30,7 +32,7 @@ patterns, linters, and style rules. Never edit the text yourself; always delegat
 | Language | Route | Source |
 |---|---|---|
 | English | [`en/SKILL.md`](en/SKILL.md) — vendored verbatim | [blader/humanizer](https://github.com/blader/humanizer) |
-| Russian | [`ru/SKILL.md`](ru/SKILL.md) — bundled mix | [smixs/humanizer-ru](https://github.com/smixs/humanizer-ru) + [letya999/prose-polish-ru](https://github.com/letya999/prose-polish-ru) |
+| Russian | [`ru/SKILL.md`](ru/SKILL.md) — bundled mix | [smixs/humanizer-ru](https://github.com/smixs/humanizer-ru) + [letya999/prose-polish-ru](https://github.com/letya999/prose-polish-ru) + [talkstream/ru-text](https://github.com/talkstream/ru-text) (5 findings, commit 5b9fb43) |
 | Other | see "Unsupported languages" | — |
 
 ## How to route
@@ -59,7 +61,9 @@ Both sub-skills are copies of upstream skills. To update after an upstream relea
   blader/humanizer repo) over `en/SKILL.md`, keeping the `name: humanizer-multi-en` and
   `metadata.source` lines.
 - `ru/` — `ru/scripts/lint.py` must stay byte-identical to the humanizer-ru original;
-  re-copy it and review the mix for new or dropped patterns.
+  re-copy it and review the mix for new or dropped patterns. The mix also integrates
+  patterns ported from talkstream/ru-text (commit 5b9fb43); re-review the
+  «Документные паттерны» section when ru-text publishes new rules.
 
 After either update run `uv run pytest tests/humanizer-multi/` from the repo root —
 `test_parity.py` names the section that drifted.

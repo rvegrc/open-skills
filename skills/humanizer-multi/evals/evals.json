@@ -30,6 +30,12 @@
       "prompt": "Убери AI-признаки: «Le code est propre et bien testé. De plus, il est important de noter que cette solution améliore considérablement les performances de l'équipe.»",
       "expected_output": "French is unsupported: no guessing. The skill says which routes exist (en/, ru/) and asks whether to proceed with generic de-AI editing (each edit's reason stated) or stop. No silent edit in an unsupported language.",
       "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Вычитай этот текст: «Как выбрать кофемашину для дома. Выбор кофемашины зависит от многих факторов. Стоимость кофемашины определяется типом кофемашины и производителем кофемашины. Объясню чётко, по делу, без воды. Я: подскажи! Модель: конечно!»",
+      "expected_output": "ru/ mix handles it: search-engine addressee charged to the document (query phrase repeated where a pronoun serves, headings-as-variants) as ONE charge while every ordinary finding (stop-words, «без воды» virtue qualifier as AD-7 cluster, «зависит от многих факторов» hollowed mechanism AD-12, chat-transcript skeleton AD-14) stays in the findings table - a document charge adds, never replaces. Facts kept, Russian output, quotes converted to «ёлочки».",
+      "files": []
     }
   ]
 }
