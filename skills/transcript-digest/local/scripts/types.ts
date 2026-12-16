@@ -33,15 +33,18 @@ export interface Chapter {
 export interface LanguageMeta {
   code: string;
   name: string;
-  isGenerated: boolean;
+  isGenerated: boolean | null;
+  source?: "supplied" | "detected" | "unknown";
 }
 
 export interface VideoMeta {
   videoId: string;
+  source?: "local";
+  platformVideoId?: string | null;
   title: string;
   channel: string;
   channelId: string;
-  description: string;
+  description: string | null;
   duration: number;
   publishDate: string;
   url: string;
@@ -60,6 +63,8 @@ export interface Options {
   output: string;
   outputDir: string;
   timestamps: boolean;
+  description?: string;
+  language?: string;
 }
 
 export interface TranscriptError extends Error {

@@ -35,6 +35,7 @@ import {
   type TimedText,
 } from "./formats.ts";
 import { applyRedactions, redactMetaJson, type RedactionMap } from "./chunk-and-label.ts";
+import { enrichMeta, type DigestMeta } from "./meta.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DOCUMENTS: ExportFilename[] = ["transcript.docx", "transcript.pdf", "chapters-summary.docx", "chapters-summary.pdf"];
@@ -80,7 +81,7 @@ function readRedactions(dir: string): RedactionMap {
   return map;
 }
 
-/** Privacy mode: redact a meta.json's title/channel when a redaction map is present. */
+/** Privacy mode: redact meta.json's descriptive text when a redaction map is present. */
 function redactMetaJsonIfAny(metaJson: string, redactions: RedactionMap): string {
   return Object.keys(redactions).length ? redactMetaJson(metaJson, redactions) : metaJson;
 }
@@ -94,20 +95,23 @@ async function publish(dir: string): Promise<void> {
   const summary = readFileSync(join(dir, "chapters-summary.md"), "utf-8");
   // Privacy mode: exports are rebuilt from raw sentences and meta.json, which still carry the
   // personal data the model redacted from the .md files — apply the same map so no export re-leaks it.
-  // Local originals stay intact; only the exports and uploads are redacted copies.
+  // The enriched local meta retains original source values; uploads use redacted copies.
   const redactions = readRedactions(dir);
-  const metaJsonRedacted = redactMetaJsonIfAny(metaJson, redactions);
-  const meta = JSON.parse(metaJsonRedacted) as { videoId: string; title?: string; channel?: string; duration?: number };
-  const source = sourceOf(meta.videoId);
+  const originalMeta = JSON.parse(metaJson) as DigestMeta;
+  const source = sourceOf(originalMeta.videoId);
   const snippetsJson = applyRedactions(readOptional(join(dir, "transcript-raw.json"), "[]"), redactions);
   const sentencesJson = applyRedactions(readOptional(join(dir, "transcript-sentences.json"), "[]"), redactions);
 
   const cues = sentenceCues(JSON.parse(sentencesJson) as TimedText[]);
+  const lastEnd = cues.at(-1)?.end ?? 0;
+  const enriched = enrichMeta(originalMeta, source, transcript, summary, Number.isFinite(lastEnd) ? lastEnd : 0);
+  const enrichedJson = JSON.stringify(enriched, null, 2) + "\n";
+  const metaJsonRedacted = redactMetaJsonIfAny(enrichedJson, redactions);
+  const meta = JSON.parse(metaJsonRedacted) as DigestMeta;
   // A raw (not yet chaptered) transcript.md has no `##` chapters; the summary always does.
   const headings = parseChapterHeadings(transcript);
   const parsed = parseSummary(summary);
   const navChapters = headings.length ? headings : parsed.chapters;
-  const lastEnd = cues.at(-1)?.end ?? 0;
   const lastStart = Math.max(0, ...navChapters.map((c) => c.start), ...parsed.chapters.map((c) => c.start));
   const end = Math.max(meta.duration ?? 0, Number.isFinite(lastEnd) ? lastEnd : 0, lastStart + 1);
 
@@ -126,6 +130,7 @@ async function publish(dir: string): Promise<void> {
     texts["chapters-summary.tsv"] = summaryTsv(parsed, end);
   }
   for (const [name, body] of Object.entries(texts)) writeFileSync(join(dir, name), body ?? "");
+  writeFileSync(metaPath, enrichedJson);
   const documents = renderDocuments(dir);
 
   const repo = createTranscriptRepository(process.env);

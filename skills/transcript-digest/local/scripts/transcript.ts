@@ -265,7 +265,7 @@ function yamlEscape(value: string): string {
   return value;
 }
 
-function extractSummary(description: string): string {
+function extractSummary(description: string | null): string {
   if (!description) return "";
   const firstPara = description.split(/\n\s*\n/)[0].trim();
   const lines = firstPara.split("\n").filter((line) => !/^\s*(https?:\/\/|#|@|\d+:\d+)/.test(line) && line.trim());
@@ -285,7 +285,7 @@ export function formatMarkdown(
   if (meta.publishDate) md += `date: ${meta.publishDate}\n`;
   if (meta.url) md += `url: ${yamlEscape(meta.url)}\n`;
   if (meta.coverImage) md += `cover: ${meta.coverImage}\n`;
-  if (summary) md += `description: ${yamlEscape(summary)}\n`;
+  if (summary) md += `description: ${JSON.stringify(summary)}\n`;
   if (meta.language?.code) md += `language: ${meta.language.code}\n`;
   md += "---\n\n";
 

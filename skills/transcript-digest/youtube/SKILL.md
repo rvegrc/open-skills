@@ -17,6 +17,10 @@ Downloads transcripts (subtitles/captions) from YouTube videos and, by default, 
 
 Fetches video metadata and cover image on first run, caches raw data for fast re-formatting.
 
+Before publishing, follow [`../docs/meta-format.md`](../docs/meta-format.md).
+Publishing updates `meta.json` with final chapters, a generated synopsis and
+provenance, preserving source description, caption language and storage identity.
+
 Forked from `baoyu-youtube-transcript` — same fetch/format engine, but the output workflow always ends in a chapter-by-chapter summary, not just a formatted transcript.
 
 ## Script Directory

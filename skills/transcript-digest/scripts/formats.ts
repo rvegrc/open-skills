@@ -161,6 +161,11 @@ export function parseSummary(markdown: string): Summary {
       summary.chapters.push(current);
       continue;
     }
+    if (/^##\s/.test(line)) {
+      section = "";
+      current = null;
+      continue;
+    }
     if (!line) continue;
     if (section === "tldr") tldr.push(line);
     else if (current) {

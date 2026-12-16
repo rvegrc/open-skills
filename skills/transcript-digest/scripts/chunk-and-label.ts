@@ -77,11 +77,13 @@ export function toClock(seconds: number): string {
 
 // --- parsing ----------------------------------------------------------------
 
-function frontmatterValue(frontmatter: string, key: string): string {
+export function frontmatterValue(frontmatter: string, key: string): string {
   const line = frontmatter.split("\n").find((l) => l.startsWith(`${key}:`));
   if (!line) return "";
   let v = line.slice(key.length + 1).trim();
+  if (v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
   if (v.startsWith('"') && v.endsWith('"') && v.length >= 2) {
+    try { return JSON.parse(v); } catch { /* Older cached values may contain literal newlines. */ }
     v = v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
   }
   return v;
@@ -333,11 +335,15 @@ export function redactFrontmatter(frontmatter: string, map: RedactionMap): strin
     .join("\n");
 }
 
-/** Apply the map to a meta.json's title/channel, returning the redacted JSON text. */
+/** Apply the map to meta.json's descriptive text, preserving storage identity. */
 export function redactMetaJson(metaJson: string, map: RedactionMap): string {
-  const meta = JSON.parse(metaJson) as { title?: string; channel?: string };
-  if (meta.title) meta.title = applyRedactions(meta.title, map);
-  if (meta.channel) meta.channel = applyRedactions(meta.channel, map);
+  const meta = JSON.parse(metaJson);
+  for (const key of ["title", "channel", "description", "synopsis"]) {
+    if (typeof meta[key] === "string") meta[key] = applyRedactions(meta[key], map);
+  }
+  for (const chapter of meta.chapters ?? []) {
+    if (typeof chapter.title === "string") chapter.title = applyRedactions(chapter.title, map);
+  }
   return JSON.stringify(meta, null, 2) + "\n";
 }
 
@@ -791,7 +797,7 @@ async function main() {
     console.error(`No transcript.md found at ${mdPath}. Run main.ts --speakers first.`);
     process.exit(1);
   }
-  const rawMd = readFileSync(mdPath, "utf-8");
+  let rawMd = readFileSync(mdPath, "utf-8");
 
   // Load env files (non-destructive: never override a var already in process.env).
   // Order: explicit --env-file, then a .env next to the video output, then the shared scripts dir.
@@ -851,6 +857,20 @@ async function main() {
   }
 
   const chat = cliConfig ? makeCliChat(cliConfig) : makeOpenAiChat({ baseUrl, model, apiKey });
+  const { detectLanguage, languageCode } = await import("./meta.ts");
+  let language = frontmatterValue(parseRawTranscript(rawMd).frontmatter, "language");
+  let detectedLanguage = "";
+  if (!language) {
+    const raw = parseRawTranscript(rawMd);
+    detectedLanguage = await detectLanguage(raw.blocks.map((b) => b.text).join("\n") || rawMd.replace(/^---\n[\s\S]*?\n---\n?/, ""), chat);
+    language = detectedLanguage;
+    const fields = `language: ${detectedLanguage}\nlanguageSource: detected\n`;
+    rawMd = rawMd.startsWith("---\n") ? rawMd.replace(/^---\n/, `---\n${fields}`) : `---\n${fields}---\n\n${rawMd}`;
+  }
+  language = languageCode(language);
+  const summaryLanguage = (summary: string) => {
+    return language ? summary.replace(/^---\n/, `---\nlanguage: ${language}\nlanguageSource: ${detectedLanguage ? "detected" : "supplied"}\n`) : summary;
+  };
   const summaryPath = join(dirname(mdPath), "chapters-summary.md");
   const privacy = args.includes("--privacy");
   /** Privacy mode: save the replacements so a human can review or undo them (never uploaded). */
@@ -908,7 +928,7 @@ async function main() {
       onGroup: (i, total) =>
         console.error(total === 1 ? "summarizing whole transcript in one call..." : `group ${i}/${total}...`),
     });
-    writeFileSync(summaryPath, summary);
+    writeFileSync(summaryPath, summaryLanguage(summary));
     saveMap(redactions);
     warnUnapplied(redactions, summary);
     console.log(summaryPath);
@@ -928,7 +948,7 @@ async function main() {
   saveMap(redactions ?? {});
   warnUnapplied(redactions, transcript, summary);
   if (mode === "both") {
-    writeFileSync(summaryPath, summary);
+    writeFileSync(summaryPath, summaryLanguage(summary));
     console.log(summaryPath);
   }
 }

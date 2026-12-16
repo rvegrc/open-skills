@@ -62,6 +62,7 @@ Convention lives at this level; code does not (except the orchestrator below).
 | [`docs/chapter-summary-format.md`](docs/chapter-summary-format.md) | The exact `chapters-summary.md` format both produce |
 | [`docs/speaker-identification.md`](docs/speaker-identification.md) | The `--speakers` workflow, the model size floor, term normalization |
 | [`docs/security-contract.md`](docs/security-contract.md) | What the code guarantees about untrusted metadata and transcript text — and what it does not |
+| [`docs/meta-format.md`](docs/meta-format.md) | `meta.json` fields, final enrichment, language and chapter provenance; follow this before publishing |
 | [`prompts/speaker-transcript.md`](prompts/speaker-transcript.md) | The prompt template used for speaker labeling |
 | [`scripts/chunk-and-label.ts`](scripts/chunk-and-label.ts) | Source-agnostic orchestrator: drives any model over the cached transcript |
 | [`scripts/profiles.ts`](scripts/profiles.ts) | Model capability profiles — how many chapters fit one request |

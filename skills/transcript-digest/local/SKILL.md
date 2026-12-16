@@ -39,10 +39,17 @@ ${BUN_X} {baseDir}/scripts/main.ts <transcript-file> [--title "..."] [--channel 
 | `--channel <text>` | Channel/author/podcast name, if known — helps speaker identification. |
 | `--url <text>` | Source URL, for reference only (not fetched). |
 | `--date <YYYY-MM-DD>` | Publish date, if known. |
+| `--description <text>` | Original source description, if known; never a generated synopsis. |
+| `--language <code>` | Transcript language as a BCP 47 code, e.g. `en` or `ru`. |
 | `-o, --output <path>` | Save to a specific file path instead of the auto-generated one. |
 | `--output-dir <dir>` | Base output directory (default: `tldr/local`). |
 
 Ask the user for title/channel/date if they're known and easy to get (e.g. from a Rutube/YouTube URL they mention alongside the file) — it meaningfully helps the speaker-identification step below. Don't block on it though; all fields are optional.
+
+Before publishing, follow [`../docs/meta-format.md`](../docs/meta-format.md):
+preserve supplied language or add detected language to transcript frontmatter,
+and mark derived chapters. Publishing updates `meta.json` with the final chapters,
+synopsis and provenance while retaining the full hash and existing storage keys.
 
 ## Format detection
 

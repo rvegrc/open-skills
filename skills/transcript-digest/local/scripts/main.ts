@@ -32,7 +32,7 @@ function yamlEscape(value: string): string {
   return value;
 }
 
-async function runDigest(opts: Options): Promise<string> {
+export async function runDigest(opts: Options): Promise<string> {
   const raw = readFileSync(opts.inputFile, "utf-8");
   const title = opts.title || basename(opts.inputFile, extname(opts.inputFile));
   const baseDir = resolve(opts.outputDir || "tldr/local");
@@ -40,19 +40,22 @@ async function runDigest(opts: Options): Promise<string> {
   // A local file has no platform id, so the content hash is its identity. The title
   // is untrusted and rides as object metadata — it never becomes part of a key.
   const contentHash = createHash("sha256").update(readFileSync(opts.inputFile)).digest("hex");
+  const language = opts.language ? Intl.getCanonicalLocales(opts.language)[0] : "";
 
   const meta: VideoMeta = {
     videoId: contentHash,
+    source: "local",
+    platformVideoId: null,
     title,
     channel: opts.channel,
     channelId: "",
-    description: "",
+    description: opts.description || null,
     duration: 0,
     publishDate: opts.date,
     url: opts.url,
     coverImage: "",
     thumbnailUrl: "",
-    language: { code: "", name: "", isGenerated: false },
+    language: { code: language, name: language ? new Intl.DisplayNames(["en"], { type: "language" }).of(language)! : "", isGenerated: null, source: language ? "supplied" : "unknown" },
     chapters: [],
   };
 
@@ -86,6 +89,8 @@ async function runDigest(opts: Options): Promise<string> {
     if (meta.channel) md += `channel: ${yamlEscape(meta.channel)}\n`;
     if (meta.publishDate) md += `date: ${meta.publishDate}\n`;
     if (meta.url) md += `url: ${yamlEscape(meta.url)}\n`;
+    if (meta.description) md += `description: ${JSON.stringify(meta.description)}\n`;
+    if (language) md += `language: ${language}\n`;
     md += "---\n\n";
     md += `# ${meta.title}\n\n`;
     md += `# Transcript (no timestamps in source)\n\n`;
@@ -121,6 +126,8 @@ Options:
   --channel <text>       Channel/author name
   --url <text>           Source URL, for reference in frontmatter
   --date <YYYY-MM-DD>     Publish date
+  --description <text>   Original source description, if known
+  --language <code>      Transcript language (BCP 47, e.g. en or ru)
   -o, --output <path>    Save to specific file path
   --output-dir <dir>     Base output directory (default: tldr/local)
   -h, --help              Show help
@@ -155,6 +162,11 @@ function parseArgs(argv: string[]): Options | null {
       opts.url = argv[++i] || "";
     } else if (arg === "--date") {
       opts.date = argv[++i] || "";
+    } else if (arg === "--description" || arg === "--language") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) throw new Error(`${arg} requires a value`);
+      if (arg === "--description") opts.description = value;
+      else opts.language = value;
     } else if (arg === "-o" || arg === "--output") {
       opts.output = argv[++i] || "";
     } else if (arg === "--output-dir") {
@@ -178,10 +190,9 @@ function parseArgs(argv: string[]): Options | null {
 }
 
 async function main() {
-  const opts = parseArgs(process.argv.slice(2));
-  if (!opts) process.exit(1);
-
   try {
+    const opts = parseArgs(process.argv.slice(2));
+    if (!opts) process.exit(1);
     const filePath = await runDigest(opts);
     console.log(filePath);
   } catch (error) {
